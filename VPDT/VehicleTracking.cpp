@@ -179,8 +179,12 @@ void Engine::process(const Mat& frameIn,bool render){
     if(render)annotate(frameIn);
 }
 
-void Engine::annotate(const Mat& src){
-    src.copyTo(overlay); masked=Mat::zeros(Y,X,CV_8UC3);current.copyTo(masked,area);
+void Engine::annotate(const Mat& src, bool forExport){
+    masked=Mat::zeros(Y,X,CV_8UC3);current.copyTo(masked,area);
+    // The desktop viewer draws directly on its back buffer. Only rasterize
+    // camera tracks here for batch output and explicit image exports.
+    if(nativeTracks&&!roi.archive&&!forExport)return;
+    src.copyTo(overlay);
     if(show)roi.draw(overlay);
     vector<Rect> labels;
     for(auto& t:tracker.mTObj){

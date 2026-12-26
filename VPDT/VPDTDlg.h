@@ -1,5 +1,6 @@
 #pragma once
 #include "Engine.h"
+#include "DisplayTracks.h"
 #include <functional>
 int BatchCommand();
 class CVPDTDlg final:public CDialogEx {
@@ -11,6 +12,7 @@ class CVPDTDlg final:public CDialogEx {
     std::vector<fs::path> files;
     fs::path file;
     cv::Mat raw;
+    display::Replay replay;
     CRect pane;
     Points pending;
     CString note;

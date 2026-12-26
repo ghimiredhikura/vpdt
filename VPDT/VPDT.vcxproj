@@ -61,6 +61,7 @@
     <ClInclude Include="VPDTDlg.h" />
     <ClInclude Include="reader.hpp" />
     <ClInclude Include="Engine.h" />
+    <ClInclude Include="DisplayTracks.h" />
     <ClInclude Include="BgGrayProcessing.h" />
     <ClInclude Include="resource.h" />
     <ClInclude Include="stdafx.h" />

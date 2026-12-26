@@ -111,6 +111,9 @@ void CVPDTDlg::layout(){
 void CVPDTDlg::OnSize(UINT t,int w,int h){CDialogEx::OnSize(t,w,h);if(ready&&t!=SIZE_MINIMIZED)layout();}
 void CVPDTDlg::OnGetMinMaxInfo(MINMAXINFO* info){
     CDialogEx::OnGetMinMaxInfo(info);info->ptMinTrackSize={1130,762};
+    // Allow a full HD client for off-screen recording on smaller desktops.
+    info->ptMaxTrackSize.x=std::max(info->ptMaxTrackSize.x,2048L);
+    info->ptMaxTrackSize.y=std::max(info->ptMaxTrackSize.y,1200L);
 }
 HBRUSH CVPDTDlg::OnCtlColor(CDC* dc,CWnd* wnd,UINT type){
     if(!ready)return CDialogEx::OnCtlColor(dc,wnd,type);
@@ -136,14 +139,15 @@ void CVPDTDlg::OnPaint(){
         auto& e=*engine;
         if(b>744){
             section(574,L"TRACKS");
-            label(dc,{28,599,270,624},L"P   Pedestrian      V   Vehicle",body,ink);
+            label(dc,{28,599,270,624},replay.camera.empty()?L"Pedestrian and vehicle tracks":L"Blue marks a candidate",body,ink);
             CString extra;
-            if(e.roi.archive)extra=L"New boxes in Analysis region";
+            if(e.roi.archive)extra=L"Live results in Analysis region";
             else if(e.roi.zones[Light].empty())extra=L"Set a signal to enable alerts";
             else extra.Format(L"%d alerts for review",e.alerts);
             label(dc,{28,622,274,646},extra,body,muted);
         }
-        CString title=file.filename().c_str();if(e.roi.archive)title+=L"    /    Recorded overlays";
+        CString title=file.filename().c_str();
+        if(e.roi.archive)title+=replay.camera.empty()||selection>=0||e.show?L"    /    Recorded overlays":L"    /    Archive tracks";
         if(large)title=names[large];
         label(dc,{304,65,w-453,101},title,bold,ink);
         CString stat;
@@ -157,6 +161,8 @@ void CVPDTDlg::OnPaint(){
         label(dc,{x,pane.bottom+3,x+tw,pane.bottom+32},names[large==j?0:j],bold,muted);
     }
     CString msg=note;
+    if(msg.IsEmpty()&&!replay.camera.empty()&&selection<0&&!engine->show)
+        msg=L"Archive boxes redrawn in the viewer. Counts and panels recomputed. Warnings disabled.";
     if(msg.IsEmpty())msg=engine&&engine->roi.archive?L"Annotated recording. Original boxes are embedded. Counts and masks are recomputed. Warnings disabled.":
         L"Space   Play / pause       Right arrow   Step       Click a panel to enlarge it       Select a region to edit it";
     label(dc,{18,b+6,w-12,h-2},msg,body,sea);
@@ -207,6 +213,39 @@ void CVPDTDlg::render(CDC& dc,int id){
         if(pts.size()>1)polylines(edit,pts,false,{42,221,255},2,LINE_AA);
         for(auto p:pts)circle(edit,p,5,{42,221,255},FILLED,LINE_AA);
         image(dc,a,edit);
+    }else if(i==0 && (!e.roi.archive || (!replay.camera.empty()&&!e.show))){
+        // Draw at the final viewport resolution. Composite offscreen so that
+        // the unlabelled frame is never exposed between paint operations.
+        CDC buffer; CBitmap bitmap;
+        buffer.CreateCompatibleDC(&dc);
+        bitmap.CreateCompatibleBitmap(&dc,a.Width(),a.Height());
+        auto old=buffer.SelectObject(&bitmap);
+        if(e.roi.archive){
+            auto camera=replay.camera.rowRange(0,383); // omit the old FPS counter
+            image(buffer,a,camera);
+            display::tracks(buffer,fit(a,camera.cols,camera.rows),camera.size(),replay.boxes.at(e.frame));
+        }else{
+            Mat camera=raw;
+            if(e.show){camera=raw.clone();e.roi.draw(camera);}
+            image(buffer,a,camera);
+            std::vector<display::Box> boxes;
+            for(auto& t:e.tracker.mTObj)if(t.id>0&&!t.misses){
+                auto viewport=fit(a);
+                CPen pen(PS_SOLID,2,t.id==2?RGB(48,249,186):RGB(255,191,62));
+                auto prev=buffer.SelectObject(&pen);
+                bool first=true;
+                for(auto p:t.pTrace){
+                    CPoint point(viewport.left+MulDiv(p.x,viewport.Width(),X),viewport.top+MulDiv(p.y,viewport.Height(),Y));
+                    if(first)buffer.MoveTo(point);else buffer.LineTo(point);
+                    first=false;
+                }
+                buffer.SelectObject(prev);
+                boxes.push_back({zoom(t.rNew),t.id==2?1:2,t.cntID});
+            }
+            display::tracks(buffer,fit(a),camera.size(),boxes);
+        }
+        dc.BitBlt(0,0,a.Width(),a.Height(),&buffer,0,0,SRCCOPY);
+        buffer.SelectObject(old);
     }else image(dc,a,frames[i]);
 }
 void CVPDTDlg::guard(const function<void()>& f){
@@ -235,12 +274,15 @@ void CVPDTDlg::open(const fs::path& path,CROISelection config){
     pause();cancel();
     auto reader=make_unique<junction::Reader>(path,0,config.archive,half);
     auto model=make_unique<Engine>(config);
+    model->nativeTracks=true;
     Mat first;
     if(!reader->next(first))throw runtime_error("Empty video.");
     model->detect=IsDlgButtonChecked(IDC_CHECK2)!=0;
     model->learn=IsDlgButtonChecked(IDC_CHECK1)!=0;
     model->process(first);
     video=std::move(reader);engine=std::move(model);raw=first;file=path;
+    replay.open(path,config.archive&&half);
+    replay.load(engine->frame);
     large=0;ms=0;ended=false;
     CheckDlgButton(IDC_RADIO_TIME,!config.night);CheckDlgButton(IDC_RADIO10,config.night);
     edge.SetPos(config.edge);ncc.SetPos(config.ncc);
@@ -254,7 +296,9 @@ void CVPDTDlg::step(){
     auto start=getTickCount();
     engine->process(raw);
     double t=1000.*(getTickCount()-start)/getTickFrequency();
-    ms=ms?ms*.88+t*.12:t;update();
+    ms=ms?ms*.88+t*.12:t;
+    replay.load(engine->frame);
+    update();
 }
 void CVPDTDlg::OnTimer(UINT_PTR id){
     if(id==1&&playing)guard([&]{step();});
@@ -365,6 +409,7 @@ void CVPDTDlg::action(int id){
     }else if(id==IDC_BUTTON_SAVE_IMAGE){
         pause();
         auto path=executableDir()/L"captures"/to_wstring(chrono::system_clock::now().time_since_epoch().count());
+        engine->annotate(raw,true);
         engine->save(path);note=L"Saved image, four panels, tracks and ROI to ";note+=path.c_str();
     }else for(int i=0;i<5;i++)if(id==pics[i])large=large==i?0:i;
     update();

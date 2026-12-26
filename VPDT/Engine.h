@@ -52,12 +52,12 @@ struct Engine {
     bool backgroundChanged=true;
     std::vector<Pixel> model;
     int frame=0,light=2,ped=0,veh=0,alerts=0,warning[2]{};
-    bool detect=true,learn=true,show=false;
+    bool detect=true,learn=true,show=false,nativeTracks=false;
     explicit Engine(CROISelection);
     void GenerateBG_3D_GMM();
     void dpForgroundDetection();
     void process(const cv::Mat&,bool render=true);
-    void annotate(const cv::Mat&);
+    void annotate(const cv::Mat&, bool forExport=false);
     void save(const fs::path&) const;
 };
 int BatchCommand();
