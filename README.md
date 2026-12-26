@@ -20,9 +20,9 @@ VPDT follows people and vehicles in fixed-camera video. This edition ports the o
 
 VPDT draws tracks and labels in the Windows viewer after fitting the image to the panel. Labels move to a free edge when boxes overlap. Small previews show outlines only. Image exports use the OpenCV renderer.
 
-The [20-second replay](https://ghimiredeepak.com.np/case-studies/vpdt.html#replay) uses boxes recovered from the annotated daylight recording. Green indicates a pedestrian, amber a vehicle and blue an unclassified candidate. The original recording still drives the counts and diagnostics.
+The [day and night replays](https://ghimiredeepak.com.np/case-studies/vpdt.html#replay) each show 20 seconds of the full application. The viewer redraws boxes recovered from the annotated recordings. Green indicates a pedestrian, amber a vehicle and blue an unclassified candidate. The original recordings still drive the counts and diagnostics.
 
-For this archive only, the viewer can read a local `daylight.avi.replay/` folder beside the AVI at 12 samples/s. Each line of `boxes.txt` starts with a one-based sample number followed by space-separated `class,x,y,width,height` entries (0 candidate, 1 pedestrian, 2 vehicle). Matching 774 × 410 PNGs such as `1870.png` omit the old track annotations. The viewer crops the bottom 27 pixels containing timing text. Without these optional files it displays the original recording. Camera footage and derived frames are excluded from this repository.
+At 12 samples/s the viewer can read a local `daylight.avi.replay/` or `Night.avi.replay/` folder beside the corresponding archive AVI. Each line of `boxes.txt` starts with a one-based sample number followed by space-separated `class,x,y,width,height` entries (0 candidate, 1 pedestrian, 2 vehicle). Matching 774 × 410 PNGs such as `1870.png` omit the old track annotations. The viewer crops the bottom 27 pixels containing timing text. Without these optional files it displays the original recording. Camera footage and derived frames are excluded from this repository.
 
 ## Inspect the pipeline
 
