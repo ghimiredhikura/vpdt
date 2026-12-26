@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|x64"><Configuration>Release</Configuration><Platform>x64</Platform></ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{F91ACEA6-D45E-4A01-AD67-5D3EDC37112B}</ProjectGuid>
+    <Keyword>MFCProj</Keyword>
+    <RootNamespace>VPDT</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <UseOfMfc>Dynamic</UseOfMfc>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <OutDir>$(SolutionDir)Release\</OutDir>
+    <IntDir>$(SolutionDir)Release\obj\</IntDir>
+    <OpenCVRoot Condition="'$(OpenCVRoot)'==''">$(SolutionDir)deps\opencv\build</OpenCVRoot>
+    <FFmpegExe Condition="'$(FFmpegExe)'==''">$(SolutionDir)deps\ffmpeg.exe</FFmpegExe>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
+      <ExceptionHandling>Sync</ExceptionHandling>
+      <AdditionalOptions>/utf-8 /MP %(AdditionalOptions)</AdditionalOptions>
+      <Optimization>MaxSpeed</Optimization>
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>stdafx.h</PrecompiledHeaderFile>
+      <AdditionalIncludeDirectories>$(OpenCVRoot)\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;NOMINMAX;_WINDOWS;_WIN32_WINNT=0x0A00;NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <Manifest><EnableDpiAwareness>false</EnableDpiAwareness></Manifest>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <AdditionalLibraryDirectories>$(OpenCVRoot)\x64\vc15\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>opencv_world401.lib;comdlg32.lib;shell32.lib;gdi32.lib;user32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="stdafx.cpp"><PrecompiledHeader>Create</PrecompiledHeader></ClCompile>
+    <ResourceCompile Include="VPDT.rc" />
+    <None Include="Dialog.rc2" />
+    <ClCompile Include="VPDT.cpp" />
+    <ClCompile Include="VPDTDlg.cpp" />
+    <ClCompile Include="reader.cpp" />
+    <ClCompile Include="BgGrayProcessing.cpp" />
+    <ClCompile Include="VehicleTracking.cpp" />
+    <ClCompile Include="RectangleTracking.cpp" />
+    <ClCompile Include="Rules.cpp" />
+    <ClCompile Include="ROISelection.cpp" />
+    <ClCompile Include="TrafficLight.cpp" />
+    <ClCompile Include="Batch.cpp" />
+    <ClInclude Include="VPDT.h" />
+    <ClInclude Include="VPDTDlg.h" />
+    <ClInclude Include="reader.hpp" />
+    <ClInclude Include="Engine.h" />
+    <ClInclude Include="BgGrayProcessing.h" />
+    <ClInclude Include="resource.h" />
+    <ClInclude Include="stdafx.h" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <Target Name="CopyRuntime" AfterTargets="Build">
+    <Copy SourceFiles="$(OpenCVRoot)\x64\vc15\bin\opencv_world401.dll" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(FFmpegExe)" DestinationFiles="$(OutDir)ffmpeg.exe" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

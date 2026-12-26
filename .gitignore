@@ -1,0 +1,10 @@
+/.vs/
+/Release/
+/Samples/
+/deps/
+/output/
+*.user
+*.mp4
+*.avi
+*.dll
+*.exe
