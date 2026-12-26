@@ -33,7 +33,7 @@
       <Optimization>MaxSpeed</Optimization>
       <PrecompiledHeader>Use</PrecompiledHeader>
       <PrecompiledHeaderFile>stdafx.h</PrecompiledHeaderFile>
-      <AdditionalIncludeDirectories>$(OpenCVRoot)\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)app;$(SolutionDir)include;$(OpenCVRoot)\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;NOMINMAX;_WINDOWS;_WIN32_WINNT=0x0A00;NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
     <Manifest><EnableDpiAwareness>false</EnableDpiAwareness></Manifest>
@@ -44,27 +44,27 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="stdafx.cpp"><PrecompiledHeader>Create</PrecompiledHeader></ClCompile>
-    <ResourceCompile Include="VPDT.rc" />
-    <None Include="Dialog.rc2" />
-    <ClCompile Include="VPDT.cpp" />
-    <ClCompile Include="VPDTDlg.cpp" />
-    <ClCompile Include="reader.cpp" />
-    <ClCompile Include="BgGrayProcessing.cpp" />
-    <ClCompile Include="VehicleTracking.cpp" />
-    <ClCompile Include="RectangleTracking.cpp" />
-    <ClCompile Include="Rules.cpp" />
-    <ClCompile Include="ROISelection.cpp" />
-    <ClCompile Include="TrafficLight.cpp" />
-    <ClCompile Include="Batch.cpp" />
-    <ClInclude Include="VPDT.h" />
-    <ClInclude Include="VPDTDlg.h" />
-    <ClInclude Include="reader.hpp" />
-    <ClInclude Include="Engine.h" />
-    <ClInclude Include="DisplayTracks.h" />
-    <ClInclude Include="BgGrayProcessing.h" />
-    <ClInclude Include="resource.h" />
-    <ClInclude Include="stdafx.h" />
+    <ClCompile Include="app\stdafx.cpp"><PrecompiledHeader>Create</PrecompiledHeader></ClCompile>
+    <ResourceCompile Include="app\VPDT.rc" />
+    <None Include="app\Dialog.rc2" />
+    <ClCompile Include="app\VPDT.cpp" />
+    <ClCompile Include="app\VPDTDlg.cpp" />
+    <ClCompile Include="video\reader.cpp" />
+    <ClCompile Include="tracking\BgGrayProcessing.cpp" />
+    <ClCompile Include="tracking\VehicleTracking.cpp" />
+    <ClCompile Include="tracking\RectangleTracking.cpp" />
+    <ClCompile Include="tracking\Rules.cpp" />
+    <ClCompile Include="tracking\ROISelection.cpp" />
+    <ClCompile Include="tracking\TrafficLight.cpp" />
+    <ClCompile Include="batch\Batch.cpp" />
+    <ClInclude Include="app\VPDT.h" />
+    <ClInclude Include="app\VPDTDlg.h" />
+    <ClInclude Include="..\include\reader.hpp" />
+    <ClInclude Include="..\include\Engine.h" />
+    <ClInclude Include="app\DisplayTracks.h" />
+    <ClInclude Include="..\include\BgGrayProcessing.h" />
+    <ClInclude Include="app\resource.h" />
+    <ClInclude Include="app\stdafx.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <Target Name="CopyRuntime" AfterTargets="Build">
