@@ -4,24 +4,16 @@
 constexpr int DownSampleFact=3, rThresh=2000;
 void CRectangleTracking::dpResultVerification2(const cv::Mat& edges)
 {
-	size_t i, j;
+	size_t i;
+	int chkbox = 0;
+	for(const auto& track : mTObj)
+		chkbox = std::max(chkbox, track.rNew.area());
 	int histCount[20] = {};
 	for(i = 0; i < mTObj.size(); i++)
 	{
-		//for(j = 0; j < 18; j++)
-		//	TRACE("%d. %d\t", j, histCount[j]);
-		//TRACE("\n");
-
 		const Object& o = mTObj[i];
 		double boxarea = o.rNew.width*o.rNew.height;
 		double ratio = double(o.rNew.height)/double(o.rNew.width);
-
-		int chkbox = 0;
-		for(j = 0; j < mTObj.size(); j++)
-		{
-			int a = mTObj[j].rNew.width*mTObj[j].rNew.height;
-			if( a > chkbox) chkbox = a;
-		}
 
 		if( (mTObj[i].ped0veh1[0] > 10 || mTObj[i].ped0veh1[1] > 10) && (mTObj[i].ped0veh1[0] < 100 || mTObj[i].ped0veh1[1] < 100) )
 		{

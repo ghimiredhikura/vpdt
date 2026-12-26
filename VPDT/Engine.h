@@ -47,6 +47,9 @@ struct Engine {
     CRectangleTracking tracker;
     CTrafficLight lamp;
     cv::Mat previousGray,activity,current,bg,foreground,refined,masked,edges,alpha,area,shadow,overlay,signal;
+    // Reuse background statistics until the next model update.
+    cv::Mat bgGray, bgGradient, bgFloat, bgMean, bgVariance;
+    bool backgroundChanged=true;
     std::vector<Pixel> model;
     int frame=0,light=2,ped=0,veh=0,alerts=0,warning[2]{};
     bool detect=true,learn=true,show=false;

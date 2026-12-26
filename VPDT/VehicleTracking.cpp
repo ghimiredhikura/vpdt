@@ -20,6 +20,7 @@ Engine::Engine(CROISelection r):roi(r),model(X*Y){
 // VPDT's two-component color model, packed by pixel. One isotropic variance
 // per component replaces three equal variances. No per-pixel heap allocations.
 void Engine::GenerateBG_3D_GMM(){
+    backgroundChanged=true;
     parallel_for_(Range(0,Y),[&](const Range& rows){
         for(int y=rows.start;y<rows.end;y++){
             auto in=current.ptr<Vec3b>(y);auto result=bg.ptr<Vec3b>(y);
@@ -59,8 +60,17 @@ static Mat gradient(const Mat& g){
 }
 static Mat mean9(const Mat& x){Mat m;blur(x,m,{9,9});return m;}
 void Engine::dpForgroundDetection(){
-    Mat g,b,change,raw,edgeDiff;
-    cvtColor(current,g,COLOR_BGR2GRAY);cvtColor(bg,b,COLOR_BGR2GRAY);
+    Mat g,change,raw,edgeDiff;
+    cvtColor(current,g,COLOR_BGR2GRAY);
+    if(backgroundChanged){
+        cvtColor(bg,bgGray,COLOR_BGR2GRAY);
+        bgGradient=gradient(bgGray);
+        bgGray.convertTo(bgFloat,CV_32F);
+        bgMean=mean9(bgFloat);
+        bgVariance=mean9(bgFloat.mul(bgFloat))-bgMean.mul(bgMean);
+        backgroundChanged=false;
+    }
+    const auto& b=bgGray;
     // Temporal support distinguishes a moving object from a stationary ghost
     // left by a vehicle present in the initial background.
     if(previousGray.empty())activity=Mat::zeros(g.size(),CV_8UC1);
@@ -71,14 +81,13 @@ void Engine::dpForgroundDetection(){
     }
     previousGray=g;
     absdiff(g,b,change);raw=(change>=(roi.night?16:12))&area;
-    absdiff(gradient(g),gradient(b),edgeDiff);blur(edgeDiff,edges,{7,7});
-    // Five box means replace two nested 9x9 passes at every changed pixel.
-    Mat x,y;g.convertTo(x,CV_32F);b.convertTo(y,CV_32F);
-    Mat mx=mean9(x),my=mean9(y),vx=mean9(x.mul(x))-mx.mul(mx),vy=mean9(y.mul(y))-my.mul(my);
-    Mat cov=mean9(x.mul(y))-mx.mul(my),den;
-    sqrt(abs(vx.mul(vy)),den);
-    refined=raw & (((edges>=roi.edge) & ((cov<=den*(roi.ncc*.01)) | (den<12) | (vy<1))) | ((change>67) & (g<b*.40)));
-    refined.setTo(0,shadow & (g<b) & (cov>den*.35));
+    absdiff(gradient(g),bgGradient,edgeDiff);blur(edgeDiff,edges,{7,7});
+    Mat x;g.convertTo(x,CV_32F);
+    Mat mx=mean9(x),vx=mean9(x.mul(x))-mx.mul(mx);
+    Mat cov=mean9(x.mul(bgFloat))-mx.mul(bgMean),den;
+    sqrt(abs(vx.mul(bgVariance)),den);
+    refined=raw & (((edges>=roi.edge) & ((cov<=den*(roi.ncc*.01)) | (den<12) | (bgVariance<1))) | ((change>67) & (g<b*.40)));
+    if(!roi.zones[Shadow].empty())refined.setTo(0,shadow & (g<b) & (cov>den*.35));
     foreground=Mat::zeros(Y,X,CV_8UC3);
     foreground.setTo(Scalar(61,166,62),raw);foreground.setTo(Scalar::all(255),refined);
     medianBlur(refined,refined,3);
@@ -171,7 +180,7 @@ void Engine::process(const Mat& frameIn,bool render){
 }
 
 void Engine::annotate(const Mat& src){
-    overlay=src.clone(); masked=Mat::zeros(Y,X,CV_8UC3);current.copyTo(masked,area);
+    src.copyTo(overlay); masked=Mat::zeros(Y,X,CV_8UC3);current.copyTo(masked,area);
     if(show)roi.draw(overlay);
     vector<Rect> labels;
     for(auto& t:tracker.mTObj){
